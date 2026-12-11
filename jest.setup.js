@@ -82,3 +82,28 @@ jest.mock('react-native-image-picker', () => ({
 }));
 
 jest.mock('react-native-linear-gradient', () => 'LinearGradient');
+
+jest.mock('react-native-google-mobile-ads', () => {
+  const React = require('react');
+  const instance = {
+    initialize: jest.fn(async () => []),
+    setRequestConfiguration: jest.fn(async () => {}),
+  };
+  const mobileAds = jest.fn(() => instance);
+  return {
+    __esModule: true,
+    default: mobileAds,
+    mobileAds,
+    BannerAd: (props) => React.createElement('BannerAd', props),
+    BannerAdSize: { ANCHORED_ADAPTIVE_BANNER: 'ANCHORED_ADAPTIVE_BANNER' },
+    TestIds: { ADAPTIVE_BANNER: 'test-adaptive-banner' },
+    MaxAdContentRating: { G: 'G', PG: 'PG', T: 'T', MA: 'MA' },
+    AdsConsent: {
+      gatherConsent: jest.fn(async () => ({
+        canRequestAds: true,
+        privacyOptionsRequirementStatus: 'NOT_REQUIRED',
+      })),
+      showPrivacyOptionsForm: jest.fn(async () => ({})),
+    },
+  };
+});

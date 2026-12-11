@@ -11,6 +11,7 @@ import AboutScreen from "../../screens/more/AboutScreen";     // ✅ novo
 import SupportScreen from "../../screens/more/SupportScreen";   // ✅ novo
 import ChurchProfile from "../../screens/church/ChurchProfile"; // ✅ novo
 import AdminStack from "./AdminStack";
+import PlatformAdFreeScreen from "../../screens/more/PlatformAdFreeScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -63,6 +64,11 @@ export default function MoreStack() {
         name="ChurchProfile"
         component={ChurchProfile}
         options={{ title: "Igreja" }}
+      />
+      <Stack.Screen
+        name="PlatformAdFree"
+        component={PlatformAdFreeScreen}
+        options={{ title: "Plataforma" }}
       />
     </Stack.Navigator>
   );

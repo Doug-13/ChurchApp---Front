@@ -28,6 +28,7 @@ import {
 import { getAuth, getIdToken } from "@react-native-firebase/auth";
 import { API_BASE_URL } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
+import AdBanner from "../../ads/AdBanner";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 
@@ -1260,6 +1261,9 @@ export default function HomeScreen({ navigation }) {
         {!eventsLoading && !newsLoading && events.length === 0 && news.length === 0 && (
           <OnboardingGuide tc={tc} navigation={navigation} isAdmin={isAdmin} />
         )}
+
+        {/* ── Publicidade (oculta no plano sem anúncios) ─────────────── */}
+        <AdBanner />
 
         <View style={{ height: 32 }} />
       </ScrollView>

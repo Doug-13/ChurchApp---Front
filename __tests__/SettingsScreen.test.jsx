@@ -1,3 +1,4 @@
+/* eslint-env jest */
 import React from 'react';
 import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';

@@ -261,6 +261,24 @@ export default function MoreScreen({ navigation }) {
         {/* ── Administração — só OWNER/ADMIN ────────────────────────────── */}
        
 
+        {/* ── Plataforma — só administração do ChurchApp ──────────────── */}
+        {!!me?.isPlatformAdmin && (
+          <>
+            <SectionLabel title="PLATAFORMA" />
+            <InfoCard>
+              <MenuRow
+                icon="bullhorn-outline"
+                iconColor={BRAND}
+                iconBg={BRAND_LIGHT}
+                title="Plano sem anúncios"
+                description="Liberar igrejas após pagamento"
+                onPress={() => navigation.navigate("PlatformAdFree")}
+                last
+              />
+            </InfoCard>
+          </>
+        )}
+
         {/* ── Ajuda ────────────────────────────────────────────────────── */}
         <SectionLabel title="AJUDA" />
         <InfoCard>

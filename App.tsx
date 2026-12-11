@@ -10,6 +10,7 @@ import RootNavigator from "./src/navigation/RootNavigator";
 import { theme } from "./theme/index";
 import { AuthProvider } from "./src/context/AuthContext";
 import PushNotificationsBootstrap from "./src/components/PushNotificationsBootstrap";
+import { AdsProvider } from "./src/ads/AdsContext";
 
 export default function App() {
   const navTheme = React.useMemo(
@@ -32,11 +33,13 @@ export default function App() {
     <SafeAreaProvider>
       <PaperProvider theme={theme}>
         <AuthProvider>
-          <PushNotificationsBootstrap />
+          <AdsProvider>
+            <PushNotificationsBootstrap />
 
-          <NavigationContainer theme={navTheme}>
-            <RootNavigator />
-          </NavigationContainer>
+            <NavigationContainer theme={navTheme}>
+              <RootNavigator />
+            </NavigationContainer>
+          </AdsProvider>
         </AuthProvider>
       </PaperProvider>
     </SafeAreaProvider>

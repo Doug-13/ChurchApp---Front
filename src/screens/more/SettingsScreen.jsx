@@ -18,7 +18,8 @@ import {
 } from "react-native-paper";
 import { useAuth } from "../../context/AuthContext";
 import { apiFetch } from "../../config/api";
-import { PRIVACY_URL } from "../../config/legal";
+import { PRIVACY_URL, TERMS_URL } from "../../config/legal";
+import { useAds } from "../../ads/AdsContext";
 
 // ─── Design tokens — Design Manual ChurchApp ──────────────────────────────────
 const NAVY        = "#1A2366";
@@ -105,6 +106,7 @@ function InfoRow({ label, value }) {
 
 export default function SettingsScreen({ navigation }) {
   const { signOut } = useAuth();
+  const { privacyOptionsRequired, openPrivacyOptions } = useAds();
 
   // ── Preferências (placeholder — integrar com AsyncStorage ou contexto) ─────
   const [notifGeneral,  setNotifGeneral]  = useState(true);
@@ -243,9 +245,20 @@ export default function SettingsScreen({ navigation }) {
             iconBg={BRAND_LIGHT}
             title="Termos de uso"
             description="Termos e condições do aplicativo"
-            onPress={() => Linking.openURL("https://seusite.com/termos")}
-            last
+            onPress={() => Linking.openURL(TERMS_URL)}
+            last={!privacyOptionsRequired}
           />
+          {privacyOptionsRequired && (
+            <MenuRow
+              icon="bullhorn-outline"
+              iconColor={WARNING}
+              iconBg={WARNING_BG}
+              title="Preferências de anúncios"
+              description="Revise seu consentimento para anúncios"
+              onPress={openPrivacyOptions}
+              last
+            />
+          )}
         </Surface>
 
         {/* ── Suporte ─────────────────────────────────────────────────── */}

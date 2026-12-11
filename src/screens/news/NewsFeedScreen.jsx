@@ -26,6 +26,7 @@ import {
 } from "react-native-paper";
 import { useAuth } from "../../context/AuthContext";
 import { useTerms } from "../../context/TerminologyContext";
+import AdBanner from "../../ads/AdBanner";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const NAVY        = "#1A2366";
@@ -767,6 +768,8 @@ export default function NewsFeedScreen({ navigation }) {
             <View style={s.loadingMore}>
               <ActivityIndicator color={BRAND} size="small" />
             </View>
+          ) : posts.length > 0 ? (
+            <AdBanner />
           ) : null
         }
         ListEmptyComponent={
