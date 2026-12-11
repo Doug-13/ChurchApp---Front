@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Platform,
@@ -16,6 +17,8 @@ import {
   TouchableRipple,
 } from "react-native-paper";
 import { useAuth } from "../../context/AuthContext";
+import { apiFetch } from "../../config/api";
+import { PRIVACY_URL } from "../../config/legal";
 
 // ─── Design tokens — Design Manual ChurchApp ──────────────────────────────────
 const NAVY        = "#1A2366";
@@ -121,20 +124,40 @@ export default function SettingsScreen({ navigation }) {
     );
   }, [signOut]);
 
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteAccount = useCallback(async () => {
+    setDeleting(true);
+    try {
+      await apiFetch("/users/me", { method: "DELETE", authRequired: true });
+      Alert.alert("Conta excluída", "Seus dados foram removidos do app.");
+      await signOut();
+    } catch (e) {
+      const msg = String(e?.message || "").replace(/^HTTP \d+ - /, "");
+      Alert.alert(
+        "Não foi possível excluir",
+        msg || "Tente novamente em alguns instantes."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }, [signOut]);
+
   const handleDeleteAccount = useCallback(() => {
+    if (deleting) return;
     Alert.alert(
       "Excluir conta",
-      "Esta ação é permanente e não pode ser desfeita. Todos os seus dados serão removidos.",
+      "Esta ação é permanente e não pode ser desfeita. Seus dados pessoais, fotos e vínculos com igrejas serão removidos.",
       [
         { text: "Cancelar", style: "cancel" },
         {
           text: "Excluir conta",
           style: "destructive",
-          onPress: () => Alert.alert("Em breve", "Entre em contato com o suporte para solicitar a exclusão da conta."),
+          onPress: deleteAccount,
         },
       ]
     );
-  }, []);
+  }, [deleting, deleteAccount]);
 
   return (
     <View style={s.root}>
@@ -212,7 +235,7 @@ export default function SettingsScreen({ navigation }) {
             iconBg={SUCCESS_BG}
             title="Política de privacidade"
             description="Como usamos seus dados"
-            onPress={() => Linking.openURL("https://seusite.com/privacidade")}
+            onPress={() => Linking.openURL(PRIVACY_URL)}
           />
           <MenuRow
             icon="file-document-outline"
@@ -303,9 +326,13 @@ export default function SettingsScreen({ navigation }) {
             iconColor={DANGER}
             iconBg={DANGER_BG}
             title="Excluir minha conta"
-            description="Remove permanentemente seus dados do app"
-            onPress={handleDeleteAccount}
-            right={<Icon source="chevron-right" size={20} color={DANGER} />}
+            description={deleting ? "Excluindo sua conta..." : "Remove permanentemente seus dados do app"}
+            onPress={deleting ? undefined : handleDeleteAccount}
+            right={
+              deleting
+                ? <ActivityIndicator size="small" color={DANGER} />
+                : <Icon source="chevron-right" size={20} color={DANGER} />
+            }
             last
           />
         </Surface>

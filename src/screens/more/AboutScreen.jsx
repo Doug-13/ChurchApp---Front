@@ -16,6 +16,7 @@ import {
   TouchableRipple,
 } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PRIVACY_URL, TERMS_URL } from "../../config/legal";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const NAVY        = "#1A2366";
@@ -32,8 +33,6 @@ const DANGER_BG   = "#FEECEC";
 
 const APP_VERSION  = "1.0.0";
 const APP_BUILD    = "100";
-const PRIVACY_URL  = "https://seusite.com/privacidade";
-const TERMS_URL    = "https://seusite.com/termos";
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
 

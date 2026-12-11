@@ -30,8 +30,8 @@ android {
     applicationId "br.churchapp.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "6.0"
+        versionCode 7
+        versionName "6.1"
     }
 
     signingConfigs {
@@ -43,11 +43,13 @@ android {
         }
 
         release {
-            if (project.hasProperty('MYAPP_UPLOAD_STORE_FILE')) {
-                storeFile file(MYAPP_UPLOAD_STORE_FILE)
-                storePassword MYAPP_UPLOAD_STORE_PASSWORD
-                keyAlias MYAPP_UPLOAD_KEY_ALIAS
-                keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+            // Lê de ~/.gradle/gradle.properties ou de variáveis de ambiente (CI).
+            def signing = { String name -> project.findProperty(name) ?: System.getenv(name) }
+            if (signing('MYAPP_UPLOAD_STORE_FILE')) {
+                storeFile file(signing('MYAPP_UPLOAD_STORE_FILE'))
+                storePassword signing('MYAPP_UPLOAD_STORE_PASSWORD')
+                keyAlias signing('MYAPP_UPLOAD_KEY_ALIAS')
+                keyPassword signing('MYAPP_UPLOAD_KEY_PASSWORD')
             }
         }
     }
