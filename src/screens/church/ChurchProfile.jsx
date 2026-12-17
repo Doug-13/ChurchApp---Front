@@ -5,6 +5,7 @@ import {
   Image,
   KeyboardAvoidingView,
   Linking,
+  Share,
   Platform,
   Pressable,
   ScrollView,
@@ -251,6 +252,8 @@ export default function ChurchProfile({ navigation, route }) {
   const [about,            setAbout]            = useState("");
   const [serviceTimes,     setServiceTimes]     = useState("");
   const [acceptingMembers, setAcceptingMembers] = useState(true);
+  const [isPublic,         setIsPublic]         = useState(true);
+  const [requiresApproval, setRequiresApproval] = useState(false);
   const [zip,              setZip]              = useState("");
   const [stateUF,          setStateUF]          = useState("");
   const [city,             setCity]             = useState("");
@@ -276,6 +279,8 @@ export default function ChurchProfile({ navigation, route }) {
       about:            safeStr(c?.about),
       serviceTimes:     safeStr(c?.serviceTimes),
       acceptingMembers: c?.acceptingMembers !== false,
+      isPublic:         c?.isPublic !== false,
+      requiresApproval: c?.requiresApproval === true,
       zip:              safeStr(addr.zip      || c?.zip),
       stateUF:          safeStr(addr.stateUF  || c?.stateUF || c?.state),
       city:             safeStr(addr.city     || c?.city),
@@ -291,6 +296,8 @@ export default function ChurchProfile({ navigation, route }) {
     setEmail(snap.email);        setSite(snap.site);
     setAbout(snap.about);        setServiceTimes(snap.serviceTimes);
     setAcceptingMembers(snap.acceptingMembers);
+    setIsPublic(snap.isPublic);
+    setRequiresApproval(snap.requiresApproval);
     setZip(snap.zip);            setStateUF(snap.stateUF);
     setCity(snap.city);          setDistrict(snap.district);
     setStreet(snap.street);      setNumber(snap.number);
@@ -355,14 +362,16 @@ export default function ChurchProfile({ navigation, route }) {
       eq(email, i.email)         && eq(site, i.site)            &&
       eq(about, i.about)         && eq(serviceTimes, i.serviceTimes) &&
       acceptingMembers === i.acceptingMembers &&
+      isPublic === i.isPublic &&
+      requiresApproval === i.requiresApproval &&
       eq(zip, i.zip)             && eq(stateUF, i.stateUF)      &&
       eq(city, i.city)           && eq(district, i.district)    &&
       eq(street, i.street)       && eq(number, i.number)        &&
       eq(instagram, i.instagram) && eq(youtube, i.youtube)
     );
   }, [logoPath, name, cnpj, phone, email, site, about, serviceTimes,
-      acceptingMembers, zip, stateUF, city, district, street, number,
-      instagram, youtube]);
+      acceptingMembers, isPublic, requiresApproval, zip, stateUF, city, district,
+      street, number, instagram, youtube]);
 
   const handlePickLogo = useCallback(() => {
     if (saving) return;
@@ -429,6 +438,8 @@ export default function ChurchProfile({ navigation, route }) {
         about:        safeStr(about)        || null,
         serviceTimes: safeStr(serviceTimes) || null,
         acceptingMembers: !!acceptingMembers,
+        isPublic:         !!isPublic,
+        requiresApproval: !!requiresApproval,
         address: {
           zip:      safeStr(zip)      || null, stateUF: safeStr(stateUF) || null,
           city:     safeStr(city)     || null, district: safeStr(district) || null,
@@ -470,7 +481,7 @@ export default function ChurchProfile({ navigation, route }) {
       if (mounted.current) { setSaving(false); setUploadPct(null); }
     }
   }, [name, cnpj, phone, email, site, about, serviceTimes, acceptingMembers,
-      zip, stateUF, city, district, street, number, instagram, youtube,
+      isPublic, requiresApproval, zip, stateUF, city, district, street, number, instagram, youtube,
       logoPath, churchId, church, myRole, authCtx, applyChurch]);
 
   const cityLine    = [church?.city, church?.state || church?.address?.stateUF].filter(Boolean).join(" • ");
@@ -610,6 +621,18 @@ export default function ChurchProfile({ navigation, route }) {
                   value={acceptingMembers}
                   onChange={setAcceptingMembers}
                 />
+                <SwitchRow
+                  label="Exigir aprovação"
+                  description="Novos membros só entram depois que um responsável aprovar"
+                  value={requiresApproval}
+                  onChange={setRequiresApproval}
+                />
+                <SwitchRow
+                  label="Aparecer na busca"
+                  description="Desligado: a igreja fica privada e só se entra pelo código de convite"
+                  value={isPublic}
+                  onChange={setIsPublic}
+                />
               </View>
             </Surface>
 
@@ -692,8 +715,32 @@ export default function ChurchProfile({ navigation, route }) {
                     value={church?.acceptingMembers
                       ? "Aceitando novas solicitações"
                       : "Não está aceitando novos membros"}
-                    last
+                    last={!userCanEdit}
                   />
+                  {userCanEdit && (
+                    <InfoRow
+                      icon={church?.requiresApproval ? "shield-check-outline" : "check-circle-outline"}
+                      iconColor={church?.requiresApproval ? WARNING : SUCCESS}
+                      iconBg={church?.requiresApproval ? WARNING_BG : SUCCESS_BG}
+                      label="Entrada"
+                      value={`${church?.requiresApproval ? "Exige aprovação" : "Entrada direta"} • ${church?.isPublic === false ? "Privada (só por código)" : "Aparece na busca"}`}
+                    />
+                  )}
+                  {userCanEdit && !!church?.slug && (
+                    <InfoRow
+                      icon="qrcode"
+                      iconColor={BRAND}
+                      iconBg={BRAND_LIGHT}
+                      label="Código de convite (toque para compartilhar)"
+                      value={church.slug}
+                      onPress={() =>
+                        Share.share({
+                          message: `Entre na ${church?.name || "nossa igreja"} pelo ChurchApp: na tela de igrejas, aba "Código", use o código ${church.slug}`,
+                        }).catch(() => {})
+                      }
+                      last
+                    />
+                  )}
                 </Surface>
               </>
             )}

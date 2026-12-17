@@ -11,6 +11,7 @@ import {
   Pressable,
 } from "react-native";
 import { Icon, Text, TextInput } from "react-native-paper";
+import { useAuth } from "../../context/AuthContext";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const NAVY        = "#1A2366";
@@ -25,6 +26,7 @@ const SUCCESS     = "#2DBF8A";
 const SUCCESS_BG  = "#E8F9F3";
 
 export default function ForgotPasswordScreen({ navigation }) {
+  const { resetPassword } = useAuth();
   const [email,       setEmail]       = useState("");
   const [loading,     setLoading]     = useState(false);
   const [info,        setInfo]        = useState("");
@@ -46,10 +48,20 @@ export default function ForgotPasswordScreen({ navigation }) {
     }
     try {
       setLoading(true);
-      // await resetPassword(e);
+      await resetPassword(e);
       setInfo("Se o e-mail existir, enviaremos um link de recuperação.");
-    } catch {
-      setInfo("Se o e-mail existir, enviaremos um link de recuperação.");
+    } catch (err) {
+      const code = err?.code;
+      if (code === "auth/invalid-email") {
+        setError("E-mail inválido.");
+      } else if (code === "auth/too-many-requests") {
+        setError("Muitas tentativas. Aguarde alguns minutos e tente de novo.");
+      } else if (code === "auth/network-request-failed") {
+        setError("Sem conexão. Verifique sua internet e tente de novo.");
+      } else {
+        // Não revela se o e-mail existe (ex.: auth/user-not-found).
+        setInfo("Se o e-mail existir, enviaremos um link de recuperação.");
+      }
     } finally {
       setLoading(false);
     }

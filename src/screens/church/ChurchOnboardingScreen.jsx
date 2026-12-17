@@ -27,7 +27,7 @@ import {
 } from "react-native-paper";
 import { getAuth } from "@react-native-firebase/auth";
 
-import { createChurch } from "../../services/churchService";
+import { createChurch, joinChurchByCode } from "../../services/churchService";
 import { API_BASE_URL } from "../../config/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -70,6 +70,8 @@ const BORDER      = "#E4E6F0";
 const SUCCESS     = "#2DBF8A";
 const SUCCESS_LIGHT = "#E8F9F3";
 const WARNING     = "#F5A623";
+const DANGER      = "#E84D4D";
+const DANGER_LIGHT = "#FEECEC";
 
 // Dados estáticos fora do componente
 const FILTER_PILLS = [
@@ -329,14 +331,9 @@ export default function ChurchOnboardingScreen({ navigation }) {
   }, [q, authCtx, showError]);
 
   // ── Navegação ──
-  const goToHomeTab = useCallback(() => {
-    const parent = navigation.getParent?.();
-    if (parent?.reset) {
-      parent.reset({ index: 0, routes: [{ name: "HomeTab" }] });
-      return;
-    }
-    navigation.navigate("HomeTab");
-  }, [navigation]);
+  // Ao ganhar uma igreja ativa, o refreshMe() muda o churchStatus para
+  // "ready" e o RootNavigator troca para o app sozinho.
+  const { refreshMe, signOut, churchStatus, blockedChurch } = authCtx;
 
   const handleOpenChurch = useCallback((church) => {
     navigation.navigate("ChurchPublicProfile", { church });
@@ -347,13 +344,24 @@ export default function ChurchOnboardingScreen({ navigation }) {
     if (!code.trim()) return;
     try {
       setLoadingCode(true);
-      showError("Fluxo por código ainda não implementado no backend.");
+      const result = await joinChurchByCode(code.trim());
+      // Com o back atualizado, o refreshMe() devolve accessStatus PENDING e o
+      // portão reabre direto na tela de aprovação.
+      const me = await refreshMe();
+      if (result?.status === "PENDING" && me?.accessStatus !== "PENDING") {
+        navigation.navigate("PendingApproval", { church: result?.church });
+      }
     } catch (e) {
-      showError(e?.message || "Erro ao entrar com código.");
+      const msg = String(e?.message || "");
+      showError(
+        msg.includes("404")
+          ? "Nenhuma igreja encontrada com esse código."
+          : msg.replace(/^HTTP \d+ - /, "") || "Erro ao entrar com código."
+      );
     } finally {
       setLoadingCode(false);
     }
-  }, [code, showError]);
+  }, [code, showError, navigation, refreshMe]);
 
   const handleCreateChurch = useCallback(async () => {
     const name = newName.trim();
@@ -392,7 +400,7 @@ export default function ChurchOnboardingScreen({ navigation }) {
           : `${baseSlug}-${Math.floor(Math.random() * 1000)}`;
         try {
           await createChurch({ ...basePayload, slug });
-          goToHomeTab();
+          await refreshMe();
           return;
         } catch (e) {
           lastErr = e;
@@ -409,7 +417,7 @@ export default function ChurchOnboardingScreen({ navigation }) {
     }
   }, [newName, newCity, newState, newPhone, newEmail, newSite, newAbout, newTimes,
       newZip, newStreet, newNumber, newDistrict, newInstagram, newYoutube,
-      goToHomeTab, showError]);
+      refreshMe, showError]);
 
   // renderItem estável — evita recriar função a cada render
   const renderChurchItem = useCallback(({ item }) => (
@@ -459,6 +467,12 @@ export default function ChurchOnboardingScreen({ navigation }) {
             <Text style={styles.heroTitle}>Vincule sua igreja</Text>
             <Text style={styles.heroMeta}>Entre em uma existente ou crie uma nova</Text>
           </View>
+          <TouchableRipple borderless onPress={signOut} style={styles.signOutPill}>
+            <View style={styles.signOutPillInner}>
+              <Icon source="logout" size={14} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.signOutPillText}>Sair</Text>
+            </View>
+          </TouchableRipple>
         </View>
 
         <View style={styles.tabBar}>
@@ -467,6 +481,24 @@ export default function ChurchOnboardingScreen({ navigation }) {
           <TabButton label="Criar"  icon="plus-circle-outline" active={tab === "create"} onPress={() => setTab("create")} />
         </View>
       </View>
+
+      {/* ── Aviso de bloqueio ── */}
+      {churchStatus === "blocked" && (
+        <View style={styles.blockedBanner}>
+          <View style={styles.blockedIcon}>
+            <Icon source="account-cancel-outline" size={18} color={DANGER} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.blockedTitle}>Acesso bloqueado</Text>
+            <Text style={styles.blockedDesc}>
+              {blockedChurch?.name
+                ? `Sua participação em “${blockedChurch.name}” foi bloqueada por um responsável.`
+                : "Sua participação na igreja foi bloqueada por um responsável."}
+              {" "}Você pode entrar em outra igreja.
+            </Text>
+          </View>
+        </View>
+      )}
 
       {/* ══ ABA BUSCAR ══ */}
       {tab === "search" && (
@@ -559,10 +591,11 @@ export default function ChurchOnboardingScreen({ navigation }) {
               <TextInput
                 mode="outlined"
                 label="Código de convite"
-                placeholder="Ex: ABCD-1234"
+                placeholder="Ex: igreja-batista-central"
                 value={code}
                 onChangeText={setCode}
-                autoCapitalize="characters"
+                autoCapitalize="none"
+                autoCorrect={false}
                 left={<TextInput.Icon icon="qrcode" color={BRAND_BLUE} />}
                 outlineStyle={{ borderRadius: 14, borderColor: BORDER }}
                 style={{ backgroundColor: BG }}
@@ -582,7 +615,7 @@ export default function ChurchOnboardingScreen({ navigation }) {
           <InfoRow
             icon="information-outline"
             label="Como obter o código"
-            value="Peça ao responsável pela sua igreja no app."
+            value="Peça ao responsável. O código aparece no Perfil da igreja, dentro do app."
             color={BRAND_BLUE}
           />
         </ScrollView>
@@ -880,6 +913,15 @@ const styles = StyleSheet.create({
   heroGreet: { fontSize: 11, fontWeight: "600", color: "rgba(255,255,255,0.65)" },
   heroTitle: { fontSize: 20, fontWeight: "900", color: "#fff", letterSpacing: -0.5 },
   heroMeta:  { fontSize: 11, color: "rgba(255,255,255,0.55)", marginTop: 2 },
+
+  signOutPill:      { borderRadius: 999, alignSelf: "flex-start" },
+  signOutPillInner: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.15)" },
+  signOutPillText:  { fontSize: 11, fontWeight: "800", color: "rgba(255,255,255,0.85)" },
+
+  blockedBanner: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginHorizontal: 16, marginTop: 12, padding: 14, borderRadius: 20, backgroundColor: DANGER_LIGHT, borderWidth: 1, borderColor: "#FECACA" },
+  blockedIcon:   { width: 36, height: 36, borderRadius: 12, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  blockedTitle:  { fontSize: 14, fontWeight: "900", color: DANGER, letterSpacing: -0.2 },
+  blockedDesc:   { fontSize: 12, color: DANGER, lineHeight: 18, marginTop: 2, fontWeight: "600" },
 
   // Tab bar
   tabBar: {

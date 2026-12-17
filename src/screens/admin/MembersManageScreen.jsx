@@ -5,6 +5,7 @@ import {
   Platform,
   RefreshControl,
   StyleSheet,
+  Alert,
   View,
   Image,
 } from "react-native";
@@ -19,6 +20,11 @@ import {
 } from "react-native-paper";
 
 import { useAuth } from "../../context/AuthContext";
+import {
+  approveMember,
+  listPendingMembers,
+  rejectMember,
+} from "../../services/churchService";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const NAVY = "#1A2366";
@@ -401,10 +407,68 @@ function MemberCard({ item, onPress, tc }) {
   );
 }
 
+// ─── Solicitações pendentes (sem hooks — recebe tudo via props) ──────────────
+function PendingRequestRow({ item, tc, busy, onApprove, onReject, isLast }) {
+  const user = item?.user || {};
+  const name = safeStr(user.name) || safeStr(user.email) || "Sem nome";
+  const date = item?.createdAt ? new Date(item.createdAt) : null;
+  const dateLabel =
+    date && !Number.isNaN(date.getTime())
+      ? date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+      : null;
+
+  return (
+    <View
+      style={[
+        styles.pendingRow,
+        !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tc.outline },
+      ]}
+    >
+      <View style={[styles.pendingSideBar, { backgroundColor: WARNING }]} />
+
+      {isHttpUrl(user.photoUrl) ? (
+        <Image source={{ uri: user.photoUrl }} style={styles.pendingAvatar} />
+      ) : (
+        <View style={[styles.pendingAvatar, { backgroundColor: WARNING_BG }]}>
+          <Text style={[styles.pendingInitials, { color: WARNING }]}>{initials(name)}</Text>
+        </View>
+      )}
+
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.pendingName, { color: NAVY }]} numberOfLines={1}>{name}</Text>
+        <Text style={[styles.pendingMeta, { color: tc.muted }]} numberOfLines={1}>
+          {[safeStr(user.email), dateLabel ? `Pedido em ${dateLabel}` : null].filter(Boolean).join(" • ")}
+        </Text>
+      </View>
+
+      {busy ? (
+        <ActivityIndicator size="small" color={BRAND_BLUE} />
+      ) : (
+        <View style={styles.pendingActions}>
+          <TouchableRipple
+            borderless
+            onPress={() => onReject(item)}
+            style={[styles.pendingBtn, { backgroundColor: DANGER_BG }]}
+          >
+            <Icon source="close" size={16} color={DANGER} />
+          </TouchableRipple>
+          <TouchableRipple
+            borderless
+            onPress={() => onApprove(item)}
+            style={[styles.pendingBtn, { backgroundColor: SUCCESS_BG }]}
+          >
+            <Icon source="check" size={16} color={SUCCESS} />
+          </TouchableRipple>
+        </View>
+      )}
+    </View>
+  );
+}
+
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export default function MembersManageScreen({ navigation }) {
   const theme = useTheme();
-  const { apiFetchAuth } = useAuth();
+  const { apiFetchAuth, activeChurchId, isAdmin } = useAuth();
 
   const tc = useMemo(
     () => ({
@@ -423,6 +487,29 @@ export default function MembersManageScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [pending, setPending] = useState([]);
+  const [busyPendingId, setBusyPendingId] = useState(null);
+
+  // Solicitações de entrada (só OWNER/ADMIN — o back valida também)
+  const loadPending = useCallback(async () => {
+    if (!isAdmin || !activeChurchId) {
+      setPending([]);
+      return;
+    }
+    try {
+      const data = await listPendingMembers(activeChurchId);
+      const list = Array.isArray(data) ? data : [];
+      const map = new Map();
+      for (const row of list) {
+        const key = row?.user?.id ?? row?.id;
+        if (key != null) map.set(String(key), row);
+      }
+      setPending(Array.from(map.values()));
+    } catch (e) {
+      console.log("🟥 [MembersManageScreen] erro ao carregar pendentes:", e?.message);
+      setPending([]);
+    }
+  }, [isAdmin, activeChurchId]);
 
   const loadMembers = useCallback(
     async ({ showRefresh = false } = {}) => {
@@ -474,6 +561,53 @@ export default function MembersManageScreen({ navigation }) {
     loadMembers();
   }, [loadMembers]);
 
+  useEffect(() => {
+    loadPending();
+  }, [loadPending]);
+
+  const handleApprove = useCallback(async (item) => {
+    const userId = item?.user?.id;
+    if (!userId || !activeChurchId) return;
+    setBusyPendingId(String(userId));
+    try {
+      await approveMember(activeChurchId, userId);
+      setPending((prev) => prev.filter((p) => String(p?.user?.id) !== String(userId)));
+      loadMembers({ showRefresh: true });
+    } catch (e) {
+      Alert.alert("Erro", safeStr(e?.message) || "Não foi possível aprovar o membro.");
+    } finally {
+      setBusyPendingId(null);
+    }
+  }, [activeChurchId, loadMembers]);
+
+  const handleReject = useCallback((item) => {
+    const userId = item?.user?.id;
+    if (!userId || !activeChurchId) return;
+    const name = safeStr(item?.user?.name) || "este usuário";
+    Alert.alert(
+      "Recusar solicitação",
+      `Recusar a entrada de ${name}? A pessoa poderá pedir de novo depois.`,
+      [
+        { text: "Voltar", style: "cancel" },
+        {
+          text: "Recusar",
+          style: "destructive",
+          onPress: async () => {
+            setBusyPendingId(String(userId));
+            try {
+              await rejectMember(activeChurchId, userId);
+              setPending((prev) => prev.filter((p) => String(p?.user?.id) !== String(userId)));
+            } catch (e) {
+              Alert.alert("Erro", safeStr(e?.message) || "Não foi possível recusar a solicitação.");
+            } finally {
+              setBusyPendingId(null);
+            }
+          },
+        },
+      ],
+    );
+  }, [activeChurchId]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
 
@@ -508,7 +642,10 @@ export default function MembersManageScreen({ navigation }) {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => loadMembers({ showRefresh: true })}
+            onRefresh={() => {
+              loadMembers({ showRefresh: true });
+              loadPending();
+            }}
           />
         }
         ListHeaderComponent={
@@ -561,7 +698,7 @@ export default function MembersManageScreen({ navigation }) {
                   <View style={[styles.heroPill, { backgroundColor: "rgba(255,255,255,0.15)" }]}>
                     <View style={[styles.pillDot, { backgroundColor: WARNING }]} />
                     <Text style={styles.heroPillText}>
-                      {members.filter((m) => m.isPending).length} pendentes
+                      {pending.length} pendente{pending.length !== 1 ? "s" : ""}
                     </Text>
                   </View>
 
@@ -613,6 +750,37 @@ export default function MembersManageScreen({ navigation }) {
                     <Text style={styles.errorBtnText}>Tentar</Text>
                   </TouchableRipple>
                 </View>
+              </Surface>
+            )}
+
+            {pending.length > 0 && (
+              <Surface
+                elevation={0}
+                style={[styles.pendingCard, { backgroundColor: tc.surface, borderColor: tc.outline }]}
+              >
+                <View style={[styles.pendingStrip, { backgroundColor: WARNING }]} />
+                <View style={styles.pendingHeader}>
+                  <View style={[styles.pendingHeaderIcon, { backgroundColor: WARNING_BG }]}>
+                    <Icon source="account-clock-outline" size={18} color={WARNING} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.pendingTitle, { color: NAVY }]}>Solicitações de entrada</Text>
+                    <Text style={[styles.pendingSub, { color: tc.muted }]}>
+                      {pending.length} aguardando sua aprovação
+                    </Text>
+                  </View>
+                </View>
+                {pending.map((item, idx) => (
+                  <PendingRequestRow
+                    key={String(item?.user?.id ?? item?.id)}
+                    item={item}
+                    tc={tc}
+                    busy={busyPendingId === String(item?.user?.id)}
+                    onApprove={handleApprove}
+                    onReject={handleReject}
+                    isLast={idx === pending.length - 1}
+                  />
+                ))}
               </Surface>
             )}
 
@@ -676,6 +844,31 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+
+  // ── Solicitações pendentes
+  pendingCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: "hidden",
+    marginBottom: 12,
+    ...Platform.select({
+      ios: { shadowColor: NAVY, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
+      android: { elevation: 2 },
+    }),
+  },
+  pendingStrip:      { height: 4 },
+  pendingHeader:     { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, paddingBottom: 6 },
+  pendingHeaderIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  pendingTitle:      { fontSize: 14, fontWeight: "900", letterSpacing: -0.2 },
+  pendingSub:        { fontSize: 12, marginTop: 2 },
+  pendingRow:        { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, paddingRight: 14 },
+  pendingSideBar:    { width: 3, alignSelf: "stretch", borderRadius: 999 },
+  pendingAvatar:     { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  pendingInitials:   { fontSize: 13, fontWeight: "900" },
+  pendingName:       { fontSize: 13, fontWeight: "800", letterSpacing: -0.2 },
+  pendingMeta:       { fontSize: 11, marginTop: 2, fontWeight: "600" },
+  pendingActions:    { flexDirection: "row", gap: 8 },
+  pendingBtn:        { width: 34, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center" },
 
   center: {
     flex: 1,
