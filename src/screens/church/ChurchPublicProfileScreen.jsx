@@ -161,11 +161,12 @@ export default function ChurchPublicProfileScreen({ route, navigation }) {
     try {
       setJoining(true);
       const result = await joinChurchApi(church.id);
-      if (result?.status === "PENDING") {
+      // ACTIVE → refreshMe leva ao app. PENDING → o portão reabre na tela
+      // de aprovação (accessStatus PENDING); fallback para back antigo.
+      const me = await refreshMe();
+      if (result?.status === "PENDING" && me?.accessStatus !== "PENDING") {
         navigation.replace("PendingApproval", { church });
-        return;
       }
-      await refreshMe();
     } catch (e) {
       const msg = e?.message || "Não foi possível entrar na igreja. Tente novamente.";
       setError(msg);

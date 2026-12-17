@@ -47,6 +47,17 @@ function shouldAttachBody(method) {
   return !["GET", "HEAD"].includes(m);
 }
 
+// Traduz o accessStatus do back para o estado do portão de igreja.
+// Back antigo (sem accessStatus): usa só o activeChurchId.
+function resolveChurchStatus(data) {
+  const access = String(data?.accessStatus || "").toUpperCase();
+  if (access === "ACTIVE") return "ready";
+  if (access === "PENDING") return "pending";
+  if (access === "BLOCKED") return "blocked";
+  if (access === "NO_CHURCH") return "needs_church";
+  return data?.activeChurchId ? "ready" : "needs_church";
+}
+
 function resolveRoleFromMe(data) {
   const rawRole = String(
     data?.membership?.role ??
@@ -149,7 +160,9 @@ export function AuthProvider({ children }) {
 
   const [memberRole, setMemberRole] = useState("MEMBER");
   const [extraPerms, setExtraPerms] = useState({});
+  // checking | error | needs_church | pending | blocked | ready
   const [churchStatus, setChurchStatus] = useState("checking");
+  const [meError, setMeError] = useState(null);
 
   const app = getApp();
   const a = getAuth(app);
@@ -193,7 +206,8 @@ export function AuthProvider({ children }) {
     setMe(data ?? null);
 
     const activeChurchId = data?.activeChurchId;
-    setChurchStatus(activeChurchId ? "ready" : "needs_church");
+    setMeError(null);
+    setChurchStatus(resolveChurchStatus(data));
 
     const { rawRole, resolvedRole } = resolveRoleFromMe(data);
     const { rawExtras, resolvedExtras } = resolveExtraPermissionsFromMe(data);
@@ -235,6 +249,7 @@ export function AuthProvider({ children }) {
       setMemberRole("MEMBER");
       setExtraPerms({});
       setChurchStatus("checking");
+      setMeError(null);
       return null;
     }
 
@@ -322,14 +337,31 @@ export function AuthProvider({ children }) {
 
       try {
         await refreshMe();
-      } catch {
-        setChurchStatus("needs_church");
+      } catch (err) {
+        // Falha de rede / servidor: não mandar para "escolher igreja".
+        setMeError(err?.message || "Não foi possível conectar ao servidor.");
+        setChurchStatus("error");
       }
     });
 
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ─── retryMe ──────────────────────────────────────────────────────────────
+  // Usada pela tela de erro de conexão e pelo "Atualizar status" do pendente.
+
+  async function retryMe() {
+    if (!a.currentUser) return null;
+    setChurchStatus("checking");
+    try {
+      return await refreshMe();
+    } catch (err) {
+      setMeError(err?.message || "Não foi possível conectar ao servidor.");
+      setChurchStatus("error");
+      return null;
+    }
+  }
 
   // ─── signOut ──────────────────────────────────────────────────────────────
 
@@ -362,7 +394,10 @@ export function AuthProvider({ children }) {
       me,
       meLoading,
       churchStatus,
+      meError,
       activeChurchId,
+      pendingChurches: Array.isArray(me?.pendingChurches) ? me.pendingChurches : [],
+      blockedChurch: me?.blockedChurch ?? null,
 
       // Role e permissões
       role: resolvedRole,
@@ -383,6 +418,7 @@ export function AuthProvider({ children }) {
 
       // Ações
       refreshMe,
+      retryMe,
       refreshPermissions,
       setActiveChurchId,
       getToken,
@@ -453,6 +489,7 @@ export function AuthProvider({ children }) {
     me,
     meLoading,
     churchStatus,
+    meError,
     memberRole,
     extraPerms,
     permissions,

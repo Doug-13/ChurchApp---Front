@@ -11,8 +11,7 @@ import {
   Pressable,
 } from "react-native";
 import { Icon, Text, TextInput } from "react-native-paper";
-import auth from "@react-native-firebase/auth";
-import { API_BASE_URL } from "../../config/api";
+import { useAuth } from "../../context/AuthContext";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const NAVY        = "#1A2366";
@@ -38,20 +37,9 @@ function getFirebaseAuthErrorMessage(err) {
   }
 }
 
-async function syncUserInNeonWithBackend(idToken) {
-  const res = await fetch(`${API_BASE_URL}/users/me`, {
-    method: "GET",
-    headers: { Authorization: `Bearer ${idToken}` },
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`Falha ao sincronizar (${res.status}). ${txt}`);
-  }
-  return res.json();
-}
-
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export default function RegisterScreen({ navigation }) {
+  const { signUp } = useAuth();
   const [name,         setName]         = useState("");
   const [email,        setEmail]        = useState("");
   const [pass,         setPass]         = useState("");
@@ -100,11 +88,10 @@ export default function RegisterScreen({ navigation }) {
 
     try {
       setLoading(true);
-      const cred  = await auth().createUserWithEmailAndPassword(e, pass);
-      await cred.user.updateProfile({ displayName: n });
-      const token = await cred.user.getIdToken(true);
-      await syncUserInNeonWithBackend(token);
-      navigation.goBack();
+      // signUp cria a conta, grava o nome e sincroniza com o back (/users/me).
+      // Assim que a conta é criada o RootNavigator troca para o portão de
+      // igreja sozinho — não há navegação manual aqui.
+      await signUp(e, pass, n);
     } catch (err) {
       const msg = err?.code
         ? getFirebaseAuthErrorMessage(err)
