@@ -1,7 +1,10 @@
 // src/navigation/AppTabs.jsx
 
 import React, { useEffect, useMemo } from "react";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import {
+  BottomTabBar,
+  createBottomTabNavigator,
+} from "@react-navigation/bottom-tabs";
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import Ionicons from "react-native-vector-icons/Ionicons";
 import { useTheme } from "react-native-paper";
@@ -17,6 +20,7 @@ import CellsStack from "./stacks/CellsStack";
 import MoreStack from "./stacks/MoreStack";
 import EventsStack from "./stacks/EventsStack";
 import AdminStack from "./stacks/AdminStack";
+import AdBanner from "../components/ads/AdBanner";
 
 const Tab = createBottomTabNavigator();
 
@@ -133,6 +137,12 @@ export default function AppTabs() {
 
   return (
     <Tab.Navigator
+      tabBar={(props) => (
+        <>
+          <AdBanner />
+          <BottomTabBar {...props} />
+        </>
+      )}
       screenOptions={({ route }) => ({
         headerShown: false,
 
