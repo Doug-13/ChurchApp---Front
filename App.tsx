@@ -10,8 +10,15 @@ import RootNavigator from "./src/navigation/RootNavigator";
 import { theme } from "./theme/index";
 import { AuthProvider } from "./src/context/AuthContext";
 import PushNotificationsBootstrap from "./src/components/PushNotificationsBootstrap";
+import mobileAds from "react-native-google-mobile-ads";
 
 export default function App() {
+  React.useEffect(() => {
+    mobileAds()
+      .initialize()
+      .catch((error) => console.warn("[AdMob] falha ao inicializar:", error));
+  }, []);
+
   const navTheme = React.useMemo(
     () => ({
       ...NavDefaultTheme,
