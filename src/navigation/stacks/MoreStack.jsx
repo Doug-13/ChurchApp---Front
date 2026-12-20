@@ -10,6 +10,8 @@ import SettingsScreen from "../../screens/more/SettingsScreen";
 import AboutScreen from "../../screens/more/AboutScreen";     // ✅ novo
 import SupportScreen from "../../screens/more/SupportScreen";   // ✅ novo
 import ChurchProfile from "../../screens/church/ChurchProfile"; // ✅ novo
+import GivingScreen from "../../screens/giving/GivingScreen";
+import GivingSettingsScreen from "../../screens/giving/GivingSettingsScreen";
 import AdminStack from "./AdminStack";
 
 const Stack = createNativeStackNavigator();
@@ -63,6 +65,17 @@ export default function MoreStack() {
         name="ChurchProfile"
         component={ChurchProfile}
         options={{ title: "Igreja" }}
+      />
+      <Stack.Screen
+        name="Giving"
+        component={GivingScreen}
+        options={{ title: "Contribuir" }}
+      />
+
+      <Stack.Screen
+        name="GivingSettings"
+        component={GivingSettingsScreen}
+        options={{ title: "Configurar contribuição" }}
       />
     </Stack.Navigator>
   );

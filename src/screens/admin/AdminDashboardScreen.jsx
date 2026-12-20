@@ -1156,6 +1156,24 @@ export default function AdminDashboardScreen({
               }
             />
           )}
+
+          {["OWNER", "ADMIN"].includes(
+            normalizeRole(myRole),
+          ) && (
+            <ShortcutCard
+              title="Contribuição"
+              subtitle="PIX e dados bancários"
+              icon="hand-heart-outline"
+              color={BRAND_BLUE}
+              bg={BRAND_LIGHT}
+              tc={tc}
+              onPress={() =>
+                navigation.navigate(
+                  "GivingSettings",
+                )
+              }
+            />
+          )}
         </View>
 
         {/* ── Indicadores ───────────────────────────────────── */}

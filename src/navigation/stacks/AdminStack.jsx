@@ -33,6 +33,8 @@ import CellDetailsScreen from "../../screens/cells/CellDetailsScreen";
 import CellMeetingScreen from "../../screens/cells/CellMeetingScreen";
 
 import ChurchProfile from "../../screens/church/ChurchProfile";
+import GivingScreen from "../../screens/giving/GivingScreen";
+import GivingSettingsScreen from "../../screens/giving/GivingSettingsScreen";
 
 import RepertoiresStack from "./RepertoiresStack";
 
@@ -261,6 +263,20 @@ export default function AdminStack() {
         options={{
           title: "Igreja",
         }}
+      />
+
+      {/* ── Contribuição ────────────────────────────────────────────── */}
+
+      <Stack.Screen
+        name="Giving"
+        component={GivingScreen}
+        options={{ title: "Contribuir" }}
+      />
+
+      <Stack.Screen
+        name="GivingSettings"
+        component={GivingSettingsScreen}
+        options={{ title: "Configurar contribuição" }}
       />
     </Stack.Navigator>
   );

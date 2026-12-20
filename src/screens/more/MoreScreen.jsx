@@ -232,6 +232,16 @@ export default function MoreScreen({ navigation }) {
               </TouchableRipple>
 
               <Divider style={{ backgroundColor: BORDER }} />
+
+              <MenuRow
+                icon="hand-heart-outline"
+                iconColor={BRAND}
+                iconBg={BRAND_LIGHT}
+                title="Contribuir"
+                description="Dízimos e ofertas via PIX ou transferência"
+                onPress={() => navigation.navigate("Giving")}
+                last
+              />
             </InfoCard>
           </>
         )}

@@ -79,6 +79,14 @@ const ALL_QUICK_ACTIONS = [
     adminOnly: false,
   },
   {
+    icon: "hand-heart-outline",
+    label: "Contribuir",
+    route: "Giving",
+    color: "#4158D0",
+    bg: "#EEF0FA",
+    adminOnly: false,
+  },
+  {
     icon: "dots-horizontal",
     label: "Mais",
     route: "MoreTab",
@@ -860,7 +868,8 @@ export default function HomeScreen({ navigation }) {
       if (
         qa.route === "MembersManage" ||
         qa.route === "Birthdays" ||
-        qa.route === "SingWithUs"
+        qa.route === "SingWithUs" ||
+        qa.route === "Giving"
       ) {
         navigation.navigate(qa.route, {
           churchId: church?.id,

@@ -7,6 +7,8 @@ import HomeScreen from "../../screens/home/HomeScreen";
 import DirectoryScreen from "../../screens/home/DirectoryScreen";
 import MemberPublicProfileScreen from "../../screens/home/MemberPublicProfileScreen";
 import ChurchProfile from "../../screens/church/ChurchProfile";
+import GivingScreen from "../../screens/giving/GivingScreen";
+import GivingSettingsScreen from "../../screens/giving/GivingSettingsScreen";
 
 import MembersManageScreen from "../../screens/admin/MembersManageScreen";
 import BirthdaysScreen from "../../screens/admin/MembersBirthdayScreen";
@@ -72,6 +74,17 @@ export default function HomeStack() {
         name="PublicRepertoireDetail"
         component={RepertoireDetailScreen}
         options={{ title: "Músicas do repertório" }}
+      />
+      <Stack.Screen
+        name="Giving"
+        component={GivingScreen}
+        options={{ title: "Contribuir" }}
+      />
+
+      <Stack.Screen
+        name="GivingSettings"
+        component={GivingSettingsScreen}
+        options={{ title: "Configurar contribuição" }}
       />
     </Stack.Navigator>
   );
